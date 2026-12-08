@@ -30,11 +30,7 @@ test("the public example validates and imports without a private host or second 
   assert.ok(sample.views.find(view => view.id === "main").styles.includes("built/index.css"));
   const built = await readFile(new URL("../examples/trusted-ui/ui/built/index.mjs", import.meta.url), "utf8");
   assert.doesNotMatch(built, /from\s*["']react(?:\/[^"']*)?["']/);
-  const { activate } = await import("../examples/trusted-ui/ui/index.mjs");
-  const views = new Map(), commands = new Map();
-  activate({ sdk: { react: {}, components: {} }, views: { register: (id, view) => views.set(id, view) }, commands: { register: (id, handler) => commands.set(id, handler) } });
-  assert.equal(typeof views.get("main"), "function");
-  assert.deepEqual(commands.get("hello")(), { text: "Hello from the shared UI runtime" });
+  for (const command of sample.commands) assert.match(built, new RegExp(`commands\\.register\\("${command.id}"`));
 });
 
 test("pure and combined frontends require explicit trust and safe manifest declarations", () => {

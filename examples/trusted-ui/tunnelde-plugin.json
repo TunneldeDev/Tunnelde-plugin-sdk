@@ -1,7 +1,7 @@
 {
   "id": "example-trusted-ui",
   "name": "Trusted UI example",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Experimental component view using the shared host React and UI SDK",
   "author": "TunneldeDev",
   "readme": "README.md",

@@ -26,3 +26,5 @@ the module shares the host JavaScript context and native bridge and is not
 sandboxed. Shadow DOM isolates view styles, not JavaScript authority. CSS is
 injected into the view's Shadow Root. Stop the plugin to remove its views and
 commands; restart in restricted mode if trusted frontend code prevents response.
+The built bundle registers both declared commands (`hello` and `inspect-host`)
+alongside the component view.

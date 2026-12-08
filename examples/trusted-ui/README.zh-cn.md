@@ -23,3 +23,4 @@ npm run build
 **UI example**。请阅读可信代码授权提示：模块共享宿主 JavaScript 上下文及原生桥，
 不是沙箱。Shadow DOM 只隔离视图样式，不改变 JavaScript 权限。CSS 会注入当前视图的
 Shadow Root。停止插件可移除其视图和命令；如果可信前端导致宿主无响应，可使用受限模式恢复。
+构建后的 bundle 会同时注册清单声明的 `hello` 与 `inspect-host` 两个命令，以及组件视图。

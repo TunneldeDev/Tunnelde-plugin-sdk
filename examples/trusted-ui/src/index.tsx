@@ -7,6 +7,9 @@ type HostReact = typeof import("react");
 type FrontendContext = {
   sdk: { react: HostReact };
   views: { register(id: string, component: (props: Record<string, never>) => unknown): void };
+  commands: {
+    register(id: string, handler: (input: Record<string, unknown>) => unknown): void;
+  };
 };
 
 export function activate(context: FrontendContext) {
@@ -42,4 +45,12 @@ export function activate(context: FrontendContext) {
     );
   }
   context.views.register("main", DemoView);
+  context.commands.register("hello", () => ({ text: "Hello from the shared UI runtime" }));
+  context.commands.register("inspect-host", ({ host }) => {
+    if (!host || typeof host !== "object") throw new Error("host is required");
+    const { name, address, port } = host as { name?: unknown; address?: unknown; port?: unknown };
+    if (typeof name !== "string" || typeof address !== "string" || typeof port !== "number")
+      throw new Error("host details are incomplete");
+    return { text: `${name}: ${address}:${port}` };
+  });
 }
