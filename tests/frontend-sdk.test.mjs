@@ -26,6 +26,10 @@ const manifest = {
 test("the public example validates and imports without a private host or second React", async () => {
   const sample = JSON.parse(await readFile(new URL("../examples/trusted-ui/tunnelde-plugin.json", import.meta.url), "utf8"));
   validateManifest(sample, sample.id);
+  assert.equal(sample.frontend.entry, "ui/built/index.mjs");
+  assert.ok(sample.views.find(view => view.id === "main").styles.includes("built/index.css"));
+  const built = await readFile(new URL("../examples/trusted-ui/ui/built/index.mjs", import.meta.url), "utf8");
+  assert.doesNotMatch(built, /from\s*["']react(?:\/[^"']*)?["']/);
   const { activate } = await import("../examples/trusted-ui/ui/index.mjs");
   const views = new Map(), commands = new Map();
   activate({ sdk: { react: {}, components: {} }, views: { register: (id, view) => views.set(id, view) }, commands: { register: (id, handler) => commands.set(id, handler) } });
