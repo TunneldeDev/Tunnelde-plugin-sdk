@@ -26,12 +26,13 @@
   "scripts": {
     "test": "node --test tests/*.test.mjs",
     "check": "node --check tools/plugin.mjs",
-    "verify": "npm run check && npm test",
+    "verify": "npm run check && npm test && npm run examples:check",
     "sdk:sync": "node scripts/sync-sdk.mjs",
     "sdk:check": "node scripts/sync-sdk.mjs --check",
     "build": "node --check tools/plugin.mjs",
     "package": "node tools/pack-sdk.mjs",
-    "publish:release": "node bin/plugin.mjs publish"
+    "publish:release": "node bin/plugin.mjs publish",
+    "examples:check": "npm ci --prefix examples/trusted-ui --ignore-scripts && npm run --prefix examples/trusted-ui build"
   },
   "devDependencies": {
     "@types/node": "24.19.2",
