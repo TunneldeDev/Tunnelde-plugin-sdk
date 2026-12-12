@@ -12,8 +12,16 @@ export default {
           "type": "string",
           "enum": [
             "system",
+            "de-DE",
+            "en-US",
+            "es-ES",
+            "fr-FR",
+            "ja-JP",
+            "ko-KR",
+            "pt-BR",
+            "ru-RU",
             "zh-CN",
-            "en-US"
+            "zh-TW"
           ]
         },
         "closeToTray": {
