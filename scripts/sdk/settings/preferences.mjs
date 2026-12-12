@@ -28,7 +28,15 @@ export async function syncPreferencesContracts(applicationDirectory, sdkDirector
   const groups = {};
   for (const match of mapping.matchAll(/id:\s*"([a-z]+)"/g)) {
     const name = match[1];
-    groups[name] = JSON.parse(await readFile(join(applicationDirectory, "src-tauri/src/services/settings/preferences/schema", `${name}.json`), "utf8"));
+    const schema = JSON.parse(await readFile(join(applicationDirectory, "src-tauri/src/services/settings/preferences/schema", `${name}.json`), "utf8"));
+    if (schema.properties?.language?.$ref === "tunnelde:application-language") {
+      const registry = JSON.parse(await readFile(join(applicationDirectory, "src/i18n/locales.json"), "utf8"));
+      schema.properties.language = {
+        type: "string",
+        enum: ["system", ...Object.keys(registry).sort()],
+      };
+    }
+    groups[name] = schema;
   }
   const expected = JSON.stringify({ version: 1, stability: "experimental", groups }, null, 2) + "\n";
   const path = join(sdkDirectory, "preferences/schema.json");
