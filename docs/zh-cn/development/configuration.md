@@ -33,3 +33,11 @@ if (methods.has("configuration.snapshot")) {
 `backups`、`restore`、`deleteBackup` 仅访问调用插件自己的数据。迁移与恢复在同一事务中保留旧文档。每插件最多保留 8 份备份，不自动淘汰。恢复生成新修订，之后可能需要迁移。冲突应提示审查，不得重新取修订后用旧草稿自动覆盖。不要记录配置值。宿主 `plugin://configuration-changed` 事件只含所属插件标识、修订和摘要，不包含值；本功能并未新增通用插件事件订阅 API。
 
 公开 DTO 位于 `sdk/rpc/configuration/data/`，方法签名位于 `methods.d.mts`，门面契约位于 `client.d.mts`，可执行辅助模块位于 `sdk/configuration/`。它们镜像选定宿主的公开契约，由 `sdk:check` 校验。所有配置方法仍为**实验接口**；现有稳定存储、偏好 API、历史 SDK 导出和协议版本 1 保持兼容。
+
+## 配置元数据本地化
+
+在清单顶层添加可选的 `localization`，包含 `version: 1` 和 `locales` 映射。每种语言通过 `configuration.groups` 和 `configuration.fields` 按现有 ID 提供翻译。分组包含 `title`，字段可包含 `title`、`description` 和 `enumLabels`，枚举显示名称以原始枚举值为键。编写类型化清单时，使用 `import type { PluginLocalization } from "@tunnelde/plugin-sdk/configuration/localization.mjs"` 导入类型。
+
+宿主依次匹配当前语言、基础语言和原始声明文字。切换语言时更新文字并保留未保存的值。配置版本、数据摘要和原始枚举值保持稳定，旧版宿主显示原始文字。
+
+声明最多包含 32 个忽略大小写后唯一的 RFC 5646 语言标签，每个标签最多 64 个 ASCII 字节，宿主序列化后的 UTF-8 元数据最多 256 KiB。标签支持文字、地区、变体、扩展、私用及历史保留形式，并拒绝重复变体或扩展单例。计算序列化大小时省略可选空映射以及值为 null 的可选字段标题和说明。标题和枚举显示名称最多 120 个 Unicode 码点，说明最多 512 个。清单校验拒绝未知 ID、枚举值及成员，值为 null 的未知成员同样被拒绝；拒绝空白标签、控制字符与双向文本格式控制符。Schema 声明的空枚举字符串可用作翻译键。必需的 `npm run verify` CI 任务通过 `tests/localization.test.mjs` 覆盖包类型、校验边界、语言标签用例和同步保护。

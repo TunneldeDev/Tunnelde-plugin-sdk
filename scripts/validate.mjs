@@ -10,6 +10,7 @@ import { validateFilePreviews } from "./plugins/previews.mjs";
 import { validateHostFields } from "./plugins/host-fields.mjs";
 import { validateHostDetails } from "./plugins/host-details.mjs";
 import { validateConfiguration } from "./plugins/configuration/manifest.mjs";
+import { validateLocalization } from "./plugins/configuration/localization.mjs";
 import { validateDependencies } from "./plugins/activation/manifest.mjs";
 import { validateRemoteRunner } from "./plugins/execution/manifest.mjs";
 
@@ -41,6 +42,7 @@ export function validateManifest(manifest, id) {
   assert.ok(Array.isArray(manifest.permissions), `${id}: declare permissions explicitly`);
   validateHostFields(manifest.hostFields, manifest.permissions);
   validateConfiguration(manifest.configuration);
+  validateLocalization(manifest.localization, manifest.configuration);
   validateRemoteRunner(manifest);
   for (const permission of manifest.permissions)
     assert.ok(knownPermissions.has(permission), `${id}: unknown permission ${permission}`);
