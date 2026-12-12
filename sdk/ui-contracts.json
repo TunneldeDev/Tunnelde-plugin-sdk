@@ -30,6 +30,7 @@
       "ui/history/provider.d.mts",
       "ui/hosts/routes.d.mts",
       "ui/hosts/sshConfig.d.mts",
+      "ui/localization.d.mts",
       "ui/logging/entry.d.mts",
       "ui/logging/page.d.mts",
       "ui/logging/query.d.mts",
@@ -157,6 +158,7 @@
     ],
     "ui/hosts/routes.d.mts": [],
     "ui/hosts/sshConfig.d.mts": [],
+    "ui/localization.d.mts": [],
     "ui/logging/entry.d.mts": [],
     "ui/logging/page.d.mts": [
       "ui/logging/entry.d.mts",

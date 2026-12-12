@@ -7,13 +7,20 @@ export async function syncPreferencesContracts(applicationDirectory, sdkDirector
   const root = join(applicationDirectory, "src/lib/extensions/contracts/preferences/data");
   const files = (await readdir(root, { recursive: true })).filter(name => name.endsWith(".ts"));
   assert.ok(files.length > 0);
+  assert.equal(
+    new Set(files.map(name => name.replace(/(?:\.gen)?\.ts$/, ".d.mts"))).size,
+    files.length,
+    "Preference contract SDK paths collide",
+  );
   for (const name of files) {
     const source = (await readFile(join(root, name), "utf8")).replaceAll("\r\n", "\n");
     assert.ok(!/\bSettings\b|@\/|\bnamespace\b/.test(source), `Private preference type dependency: ${name}`);
     for (const match of source.matchAll(/from "([^"]+)"/g))
-      assert.match(match[1], /^\.\/(?:groups\/)?[a-z]+\.js$/);
-    const expected = source.replace(/from "([^"]+)\.js"/g, 'from "$1.mjs"');
-    const path = join(sdkDirectory, "rpc/settings/preferences", name.replace(/\.ts$/, ".d.mts"));
+      assert.match(match[1], /^\.\/(?:groups\/)?[a-z]+(?:\.gen)?\.js$/);
+    const expected = source.replace(/from "([^"]+)\.js"/g, (_, specifier) =>
+      `from "${specifier.replace(/\.gen$/, "")}.mjs"`,
+    );
+    const path = join(sdkDirectory, "rpc/settings/preferences", name.replace(/(?:\.gen)?\.ts$/, ".d.mts"));
     if (check) assert.equal((await readFile(path, "utf8")).replaceAll("\r\n", "\n"), expected, `Preference contract differs: ${name}`);
     else { await mkdir(dirname(path), { recursive: true }); await writeFile(path, expected); }
   }

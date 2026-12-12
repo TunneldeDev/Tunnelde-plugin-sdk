@@ -32,6 +32,29 @@ test("preference synchronization checks both independent DTOs and schemas withou
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 
+test("generated preference contracts keep historical SDK paths and reject colliding host names", async () => {
+  const root = await mkdtemp(join(tmpdir(), "tunnelde-generated-preferences-"));
+  const app = join(root, "app"), sdk = join(root, "sdk");
+  const data = join(app, "src/lib/extensions/contracts/preferences/data");
+  const write = async (path, value) => { await mkdir(dirname(path), { recursive: true }); await writeFile(path, value); };
+  try {
+    await write(join(data, "index.gen.ts"), 'export type * from "./groups/general.gen.js";\n');
+    const declaration = 'export interface PreferenceGeneral { enabled: boolean }\n';
+    await write(join(data, "groups/general.gen.ts"), declaration);
+    await write(join(app, "src-tauri/src/services/settings/preferences/mapping/mod.rs"), 'Group { id: "general" }');
+    await write(join(app, "src-tauri/src/services/settings/preferences/schema/general.json"), '{"type":"object"}');
+    await syncPreferencesContracts(app, sdk, false);
+    await syncPreferencesContracts(app, sdk, true);
+    assert.equal(await readFile(join(sdk, "rpc/settings/preferences/index.d.mts"), "utf8"), 'export type * from "./groups/general.mjs";\n');
+    const path = join(sdk, "rpc/settings/preferences/groups/general.d.mts");
+    assert.equal(await readFile(path, "utf8"), declaration);
+    await assert.rejects(readFile(join(sdk, "rpc/settings/preferences/index.gen.d.mts")), /ENOENT/);
+    await write(join(data, "groups/general.ts"), declaration);
+    await assert.rejects(syncPreferencesContracts(app, sdk, false), /SDK paths collide/);
+    assert.equal(await readFile(path, "utf8"), declaration);
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
 test("preference SDK types infer field replacements and reject private fields, invalid enums and incomplete nested values", () => {
   const program = ts.createProgram([resolve("tests/fixtures/preferences/consumer.mts")], {
     target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.NodeNext,

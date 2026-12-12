@@ -1,4 +1,6 @@
 import type { PluginLocalization } from "@tunnelde/plugin-sdk/configuration/localization.mjs";
+import type { PluginLocalization as UiLocalization } from "@tunnelde/plugin-sdk/tunnelde-ui.mjs";
+import type { PluginLocalization as DomainLocalization } from "@tunnelde/plugin-sdk/ui/localization.mjs";
 
 const metadata: PluginLocalization = {
   version: 1,
@@ -20,8 +22,16 @@ const metadata: PluginLocalization = {
   },
 };
 
+const uiMetadata: UiLocalization = metadata;
+const domainMetadata: DomainLocalization = uiMetadata;
+const configurationMetadata: PluginLocalization = domainMetadata;
+// @ts-expect-error the UI entry preserves the literal metadata version
+uiMetadata.version = 2;
+// @ts-expect-error domain imports preserve the locale pack shape
+domainMetadata.locales.en = {};
+
 const manifest: { localization?: PluginLocalization } = {};
-manifest.localization = metadata;
+manifest.localization = configurationMetadata;
 // @ts-expect-error only the version 1 metadata contract is supported
 metadata.version = 2;
 metadata.locales.en.configuration.fields = {
