@@ -12,7 +12,7 @@
 `profiles.read({id,revision,offset,limit})` 返回
 `{version:1,id,revision,offset,totalBytes,text,nextOffset}`。位置和上限均按 UTF-8
 字节计算；`limit` 为 4–65536，起点必须是字符边界。沿 `nextOffset` 读取至 null，
-拼接 text 后解析 JSON，得到遵循公共 Schema 的 11 个 `PreferenceValues` 分组。
+拼接 text 后解析 JSON，得到遵循公共 Schema 的 11 个 `ProfileValues` 分组。
 不返回私有提供者选择、运行元数据、独立密钥库或原生存储键，不能当作原生 Settings
 文档。代理用户名和配置的更新 URL 属于公共偏好，`settings.read` 允许读取这些保存值。
 
@@ -46,7 +46,7 @@ if (item) {
 
 使用支持取消与期限的传输。当前可信 UI 的 `api.call` 在透传第三个 options 参数
 时支持这些语义；自定义或历史传输需要提供等价实现。
-随客户端分发所引用的 preferences/schema.mjs、profiles 模块、runtime observation
+随客户端分发 profiles/content/values.schema.mjs、profiles 模块、runtime observation
 模块及类型声明。不需要 Node 全局对象或用户 Node 运行时。结果为独立的深度冻结
 对象。读取必须绑定所属方的 AbortSignal，共用一次总期限，默认 30 秒，可设
 1–120000 ms；每客户端最多四个未结算操作、每次最多 4096 页。取消阻止迟到结果，
@@ -56,3 +56,10 @@ if (item) {
 转义正文验证 Schema 和 SDK，继续检查冻结的元数据及稳定核心消费者。这些接口
 仍为实验状态；[草稿写入与确认启用](profiles-mutations.md) 需要单独写权限。已有
 原生控件及 `profiles.observe` 契约保留。
+
+Profile v1 使用独立的 `profiles/content/values.schema.json` 和公共 `ProfileValues`
+类型，语言枚举保持为 `system`、`zh-CN`、`en-US`。实验偏好可支持更多应用语言。
+Profile v1 读取和保存会明确拒绝这些新增语言，不转换已保存的值。必需的
+`npm run verify` 通过 `tests/profiles-content.test.mjs` 中的读取/保存回归、
+`tests/profiles-contracts.test.mjs` 中的生成 Schema 同步和
+`tests/profiles-mutations-types.test.mjs` 中的公共类型编译验证此边界。

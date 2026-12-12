@@ -1,8 +1,7 @@
-import schema from "../../preferences/schema.mjs";
+import schema from "./values.schema.mjs";
 import { record } from "./validation.mjs";
 
-// Only the fixed, mirrored public preference vocabulary is interpreted. This is
-// not a plugin-supplied schema engine or a projection of arbitrary native stores.
+// Interpret the independent, mirrored public profile v1 vocabulary.
 function valid(rule, value, depth = 0) {
   if (!record(rule) || depth > 24) return false;
   if (rule.anyOf) return rule.anyOf.some(choice => valid(choice, value, depth + 1));
@@ -34,9 +33,7 @@ function freeze(value) {
 export function profileValues(text) {
   try {
     const value = JSON.parse(text);
-    if (!record(value) || Object.keys(value).length !== Object.keys(schema.groups).length ||
-        !Object.entries(schema.groups).every(([id, group]) => Object.hasOwn(value, id) && valid(group, value[id])))
-      throw new Error();
+    if (!valid(schema, value)) throw new Error();
     return freeze(value);
   } catch { throw new Error("Invalid public profile values"); }
 }

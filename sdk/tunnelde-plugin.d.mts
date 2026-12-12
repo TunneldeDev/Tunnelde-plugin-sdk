@@ -77,6 +77,7 @@ export type * from "./rpc/settings/profiles/snapshot.mjs";
 export type * from "./rpc/settings/profiles/observation.mjs";
 export type * from "./rpc/settings/profiles/content/catalogue.mjs";
 export type * from "./rpc/settings/profiles/content/read.mjs";
+export type * from "./rpc/settings/profiles/content/values.mjs";
 export type * from "./rpc/settings/profiles/mutations/drafts.mjs";
 export type * from "./rpc/settings/profiles/mutations/writes.mjs";
 export type * from "./rpc/settings/profiles/methods.mjs";

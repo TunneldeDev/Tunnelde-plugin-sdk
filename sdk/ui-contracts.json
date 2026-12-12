@@ -46,6 +46,7 @@
       "ui/preferences/provider.d.mts",
       "ui/profiles/data/content/catalogue.d.mts",
       "ui/profiles/data/content/read.d.mts",
+      "ui/profiles/data/content/values.d.mts",
       "ui/profiles/data/metadata.d.mts",
       "ui/profiles/data/mutations/drafts.d.mts",
       "ui/profiles/data/mutations/writes.d.mts",
@@ -249,6 +250,7 @@
       "ui/profiles/data/metadata.d.mts"
     ],
     "ui/profiles/data/content/read.d.mts": [],
+    "ui/profiles/data/content/values.d.mts": [],
     "ui/profiles/data/metadata.d.mts": [],
     "ui/profiles/data/mutations/drafts.d.mts": [],
     "ui/profiles/data/mutations/writes.d.mts": [],
