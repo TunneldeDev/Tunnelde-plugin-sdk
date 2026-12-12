@@ -90,6 +90,12 @@ import type { EditorDocument } from "./sdk/rpc/editor/contract.mjs";
 `npm run sdk:sync -- ../Tunnelde` 从宿主独立投影模块复制工作区类型声明。检查模式检测
 声明缺失或漂移，不写 SDK 文件。返回相同快照的工作区修改方法仍为实验接口。
 
+分组宿主使用 `src/lib/plugins/workspace/workspace.ts` 和
+`src/lib/plugins/hosts/hostMenu.ts`。已发布宿主的原有 `workspace.ts` 与
+`hostMenu.ts` 路径继续受支持。同步优先读取存在的分组源文件，仅在文件不存在时
+读取原路径。非法分组契约会校验失败。必需的 `npm run verify` 通过
+`tests/sdk-sync.test.mjs` 与 `tests/host-menu.test.mjs` 验证两种布局和只读漂移失败。
+
 ## 编辑器缓冲区契约
 
 `editor.active` 需要 `editor.read`，返回当前聚焦的就绪编辑器快照

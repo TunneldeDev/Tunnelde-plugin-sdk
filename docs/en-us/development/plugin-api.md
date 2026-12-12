@@ -114,6 +114,12 @@ busy, expired request and response byte-limit failures remain possible.
 `npm run sdk:sync -- ../Tunnelde` copies the workspace DTO declarations from the host's
 independent projection. Check mode detects missing/changed declarations without writing
 SDK files. Workspace mutations remain experimental even when returning this snapshot.
+Grouped hosts use `src/lib/plugins/workspace/workspace.ts` and
+`src/lib/plugins/hosts/hostMenu.ts`. Released hosts retain support for the original
+`workspace.ts` and `hostMenu.ts` paths. Synchronization selects the grouped source
+when present and uses the original path only when it is absent. Invalid grouped
+contracts fail validation. Required `npm run verify` exercises both layouts and
+read-only drift failures in `tests/sdk-sync.test.mjs` and `tests/host-menu.test.mjs`.
 
 ## Editor buffer contract
 
