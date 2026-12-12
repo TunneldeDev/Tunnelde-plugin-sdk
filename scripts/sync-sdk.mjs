@@ -1,3 +1,4 @@
+import { readHostSource } from "./sdk/host-source.mjs";
 import { syncStorageContracts } from "./sdk/storage/contracts.mjs";
 import { syncLoggingContracts } from "./sdk/logging/contracts.mjs";
 import { syncLocationContracts } from "./sdk/storage/locations.mjs";
@@ -82,7 +83,7 @@ function workspaceTypes(source) {
 async function syncWorkspaceTypes(applicationDirectory, sdkSource, catalogue, check) {
   if (!catalogue.methods.some(({ name, stability }) => name === "workspace.snapshot" && stability === "stable"))
     return sdkSource;
-  const host = await readFile(join(applicationDirectory, "src/lib/plugins/workspace.ts"), "utf8");
+  const host = await readHostSource(applicationDirectory, "src/lib/plugins/workspace/workspace.ts", "src/lib/plugins/workspace.ts");
   const expected = workspaceTypes(host);
   assert.match(sdkSource, /"workspace\.snapshot":\s*\[\s*Record<string,\s*never>,\s*PluginWorkspaceSnapshot,?\s*\]/, "Stable workspace.snapshot must return PluginWorkspaceSnapshot");
   if (check) {
@@ -230,6 +231,8 @@ export async function syncSdk(applicationDirectory, { check = false, sdkDirector
       }
       await checkUiContractFiles(sdkDirectory, publicContracts.artifacts);
       artifacts.push(...publicContracts.artifacts);
+      const windows = publicContracts.artifacts.find(([name]) => name === "ui/workbench/windows.d.mts");
+      if (windows) artifacts.push(["rpc/workbench/windows.d.mts", windows[1]]);
     }
   }
   if (catalogue.methods.some(({ name }) => name === "extensions.describe")) {
@@ -330,7 +333,7 @@ export async function syncSdk(applicationDirectory, { check = false, sdkDirector
           assert.ok(text.indexOf(end) > text.indexOf(begin), "Invalid host menu DTO order");
           return text.slice(text.indexOf(begin), text.indexOf(end) + end.length).replaceAll("\r\n", "\n");
         };
-        const expected = block(await readFile(join(source, "src/lib/plugins/hostMenu.ts"), "utf8"));
+        const expected = block(await readHostSource(source, "src/lib/plugins/hosts/hostMenu.ts", "src/lib/plugins/hostMenu.ts"));
         assert.ok(!expected.includes("@/") && !/\bimport\b/.test(expected), "Host menu DTO exposes private types");
         if (check) {
           assert.equal(block(projectedTypes), expected, "Host menu DTOs differ; run npm run sdk:sync");

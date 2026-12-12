@@ -1,9 +1,16 @@
+import type { NativeWorkspaceSnapshot, NativeWorkspaceObservation, NativeWorkspaceWindow, NativeWindowCloseRequest, NativeWindowCloseResult, NativePanelMoveRequest, NativePanelMoveResult } from "./windows.mjs";
 import type { PluginWorkspaceSnapshot } from "./layout.mjs";
 import type { PanelMetadata, PanelPresentation, PanelsSnapshot } from "./panels.mjs";
 import type { StatusBarItem } from "./statusBar.mjs";
 import type { TabBarItem } from "./tabBar.mjs";
 
 export interface WorkbenchMethodMap {
+  "workspace.windows.list": [Record<string, never>, NativeWorkspaceSnapshot];
+  "workspace.windows.observe": [NativeWorkspaceObservation, NativeWorkspaceSnapshot];
+  "workspace.windows.create": [Record<string, never>, NativeWorkspaceWindow];
+  "workspace.windows.close": [NativeWindowCloseRequest, NativeWindowCloseResult];
+  "workspace.panels.moveToWindow": [NativePanelMoveRequest, NativePanelMoveResult];
+  "workspace.panels.ownership": [Record<string, never>, NativeWorkspaceSnapshot];
   "tabBar.set": [TabBarItem, null];
   "tabBar.remove": [{ id: string }, boolean];
   "statusBar.set": [StatusBarItem, null];

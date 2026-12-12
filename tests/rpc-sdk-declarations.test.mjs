@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { mkdtemp, mkdir, rm, writeFile, readFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { test } from "node:test";
 import { loadRpcDeclarations } from "../scripts/sdk/rpc/declarations.mjs";
@@ -66,4 +66,13 @@ test("RPC declaration graph rejects private imports, cycles and unreachable file
     await write(name, text);
     await assert.rejects(loadRpcDeclarations(sdk), error);
   });
+});
+
+test("the shipped RPC declarations match every shipped host catalogue method", async () => {
+  const sdk = resolve("sdk");
+  const graph = await loadRpcDeclarations(sdk);
+  const catalogue = JSON.parse(await readFile(join(sdk, "api.json"), "utf8"));
+  checkMethodTypes(graph.source, catalogue);
+  const changed = graph.source.replace('  "proxy.tun.attach":', '  "proxy.tun.missing":');
+  assert.throws(() => checkMethodTypes(changed, catalogue), /SDK method types differ/);
 });

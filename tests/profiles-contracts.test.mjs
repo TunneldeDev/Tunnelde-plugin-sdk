@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
+import { pathToFileURL } from "node:url";
 import ts from "typescript";
 import { syncProfilesContracts } from "../scripts/sdk/settings/profiles.mjs";
 import { createProfilesClient } from "../sdk/profiles/client.mjs";
@@ -23,6 +24,44 @@ test("profile DTO and schema drift fail check mode without modifying files", asy
     assert.equal(await readFile(schema, "utf8"), "invalid");
     await write(source, 'import type { Settings } from "@/private";');
     await assert.rejects(syncProfilesContracts(app, sdk, false), /Private profile dependency/);
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test("profile synchronization mirrors generated value types and independent schema with old-host compatibility", async () => {
+  const root = await mkdtemp(join(tmpdir(), "tunnelde-profile-values-")), app = join(root, "app"), sdk = join(root, "sdk");
+  const write = async (name, content) => { await mkdir(dirname(name), { recursive: true }); await writeFile(name, content); };
+  const source = join(app, "src-tauri/src/settings_profiles/content/values.schema.json");
+  const frozen = { type: "object", properties: { language: { type: "string", enum: ["system", "zh-CN", "en-US"] } }, required: ["language"], additionalProperties: false };
+  try {
+    await write(join(app, "src/lib/extensions/contracts/profiles/data/content/read.ts"), 'import type { ProfileValues } from "./values.gen.js";\nexport interface Read { values: ProfileValues }\n');
+    const type = 'export interface ProfileValues { readonly language: "system" | "zh-CN" | "en-US" }\n';
+    const typeSource = join(app, "src/lib/extensions/contracts/profiles/data/content/values.gen.ts");
+    await write(typeSource, type);
+    await write(join(app, "src-tauri/src/settings_profiles/observation/schema.json"), '{}');
+    await write(join(app, "src-tauri/src/settings_profiles/content/schema.json"), JSON.stringify({ definitions: { chunk: { properties: { totalBytes: { maximum: 1000 } } }, readRequest: { properties: { limit: { maximum: 100 } } } } }));
+    await write(source, JSON.stringify(frozen));
+    await syncProfilesContracts(app, sdk, false);
+    await syncProfilesContracts(app, sdk, true);
+    const dto = join(sdk, "rpc/settings/profiles/content/values.d.mts");
+    assert.equal(await readFile(dto, "utf8"), type);
+    assert.match(await readFile(join(sdk, "rpc/settings/profiles/content/read.d.mts"), "utf8"), /from "\.\/values\.mjs"/);
+    const json = join(sdk, "profiles/content/values.schema.json");
+    const runtime = join(sdk, "profiles/content/values.schema.mjs");
+    assert.deepEqual(JSON.parse(await readFile(json, "utf8")), frozen);
+    assert.deepEqual((await import(pathToFileURL(runtime).href)).default, frozen);
+    for (const path of [json, runtime]) {
+      const before = await readFile(path, "utf8");
+      await write(path, "outdated");
+      await assert.rejects(syncProfilesContracts(app, sdk, true), /Profile values schema differs/);
+      assert.equal(await readFile(path, "utf8"), "outdated");
+      await write(path, before);
+    }
+    await write(typeSource.replace(".gen.ts", ".ts"), type);
+    await assert.rejects(syncProfilesContracts(app, sdk, false), /SDK paths collide/);
+    await rm(typeSource.replace(".gen.ts", ".ts"));
+    await rm(source);
+    await syncProfilesContracts(app, sdk, true);
+    assert.deepEqual(JSON.parse(await readFile(json, "utf8")), frozen);
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 

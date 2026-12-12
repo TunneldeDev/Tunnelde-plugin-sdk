@@ -41,7 +41,7 @@ async function walk(directory, prefix = "") {
 }
 
 function sdkName(name) {
-  return name === entry ? "tunnelde-ui.d.mts" : name.replace(/^contracts\//, "ui/").replace(/\.ts$/, ".d.mts");
+  return name === entry ? "tunnelde-ui.d.mts" : name.replace(/^contracts\//, "ui/").replace(/(?:\.gen)?\.ts$/, ".d.mts");
 }
 
 /** Follow only public type edges; every file in the public subtree must be reachable. */
@@ -59,7 +59,7 @@ export async function loadUiContracts(applicationDirectory) {
       if (specifier === "react") { dependencies.push(specifier); continue; }
       assert.ok(specifier.startsWith(".") && specifier.endsWith(".js") && !specifier.includes("\\"), `${name}: UI contract exposes host-private types: ${specifier}`);
       const target = posix.normalize(posix.join(posix.dirname(name), specifier)).replace(/\.js$/, ".ts");
-      assert.match(target, /^contracts\/(?:[a-zA-Z][\w-]*\/)+[a-zA-Z][\w-]*\.ts$/, `${name}: UI contract exposes host-private types: ${specifier}`);
+      assert.match(target, /^contracts\/(?:[a-zA-Z][\w-]*\/)*[a-zA-Z][\w-]*(?:\.gen)?\.ts$/, `${name}: UI contract exposes host-private types: ${specifier}`);
       dependencies.push(sdkName(target));
       await visit(target);
     }
@@ -69,6 +69,11 @@ export async function loadUiContracts(applicationDirectory) {
   // Inspect the whole subtree first, including parents of subsequently visited files.
   const files = await walk(join(root, "contracts"));
   assert.ok(files.every(name => name.endsWith(".ts")), "Public contract subtree contains non-TypeScript files");
+  assert.equal(
+    new Set(files.map(name => sdkName("contracts/" + name))).size,
+    files.length,
+    "Public contract SDK paths collide",
+  );
   await visit(entry);
   assert.deepEqual([...sources.keys()].filter(name => name !== entry).sort(), files.map(name => "contracts/" + name).sort(), "Public contracts contain unreachable files");
   const artifacts = [...sources].map(([name, source]) => {

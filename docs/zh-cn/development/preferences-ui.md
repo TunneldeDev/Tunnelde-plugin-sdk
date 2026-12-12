@@ -26,3 +26,5 @@
 `contracts/preferences/provider.ts`；运行授权适配归属 `extensions/preferences/`，
 与原生表单组件、私有字段映射分开。市场 UI 与 RPC 类型从同一公开源生成。
 该表现接口尚不包含插件自定义设置 Schema 与迁移能力。
+
+设置 Schema 同步会从所选宿主的 `src/i18n/locales.json` 展开 `tunnelde:application-language`，生成包含 `system` 及按排序排列的注册表 ID 的字符串枚举。`sdk/preferences/schema.json` 和 `schema.mjs` 均使用展开后的 Schema。直接声明枚举的旧宿主无需语言注册表。必需的 `npm run verify` CI 任务通过 `tests/preferences-contracts.test.mjs` 覆盖两种格式、注册表变更以及只读差异检查。

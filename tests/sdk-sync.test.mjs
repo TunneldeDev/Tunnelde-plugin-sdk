@@ -98,11 +98,11 @@ test("SDK method types must cover precisely the host method names", () => {
   assert.throws(() => checkMethodTypes("", catalogue), /HostMethodMap was not found/);
 });
 
-test("stable workspace DTOs synchronize and detect drift without mutating SDK files in check mode", async () => {
+for (const hostPath of ["workspace.ts", "workspace/workspace.ts"]) test(`stable workspace DTOs synchronize and detect drift without mutating SDK files in check mode (${hostPath})`, async () => {
   const root = await mkdtemp(join(tmpdir(), "tunnelde-workspace-dto-"));
   const app = join(root, "app");
   const sdk = join(root, "sdk");
-  const dtoPath = join(app, "src/lib/plugins/workspace.ts");
+  const dtoPath = join(app, "src/lib/plugins", hostPath);
   const sdkPath = join(sdk, "tunnelde-plugin.d.mts");
   const declaration = '// BEGIN GENERATED WORKSPACE V1 TYPES\nexport interface PluginWorkspaceSnapshot { tabs: string[] }\n// END GENERATED WORKSPACE V1 TYPES';
   const types = 'export interface HostMethodMap {\n  "workspace.snapshot": [Record<string, never>, PluginWorkspaceSnapshot];\n}\n';
@@ -114,8 +114,10 @@ test("stable workspace DTOs synchronize and detect drift without mutating SDK fi
     await writeFile(join(app, "src-tauri/src/plugins/api.rs"), 'pub const METHODS: &[ApiMethod] = &[\n stable_method!("workspace.snapshot", ["workspace.read"], "{}", "Snapshot.", "0.21.0"),\n];');
     await writeFile(sdkPath, types);
     await assert.rejects(syncSdk(app, { sdkDirectory: sdk }), /ENOENT/);
+    await mkdir(join(dtoPath, ".."), { recursive: true });
     await writeFile(dtoPath, declaration + '\nexport function projectPluginWorkspace() {}\n');
     await syncSdk(app, { sdkDirectory: sdk });
+    if (hostPath.includes("/")) await writeFile(join(app, "src/lib/plugins/workspace.ts"), declaration);
     const expected = await readFile(sdkPath, "utf8");
     assert.equal(expected, declaration + '\n\n' + types);
     assert.ok(!expected.includes("projectPluginWorkspace"));
