@@ -69,3 +69,5 @@ export type * from "./ui/logging/page.mjs";
 
 export type * from "./ui/mounts/configuration.mjs";
 export type * from "./ui/mounts/runtime.mjs";
+
+export type * from "./ui/workbench/windows.mjs";

@@ -231,6 +231,8 @@ export async function syncSdk(applicationDirectory, { check = false, sdkDirector
       }
       await checkUiContractFiles(sdkDirectory, publicContracts.artifacts);
       artifacts.push(...publicContracts.artifacts);
+      const windows = publicContracts.artifacts.find(([name]) => name === "ui/workbench/windows.d.mts");
+      if (windows) artifacts.push(["rpc/workbench/windows.d.mts", windows[1]]);
     }
   }
   if (catalogue.methods.some(({ name }) => name === "extensions.describe")) {

@@ -71,7 +71,8 @@
       "ui/storage/recovery/request.d.mts",
       "ui/storage/recovery/snapshot.d.mts",
       "ui/terminal/surface.d.mts",
-      "ui/workbench/slots.d.mts"
+      "ui/workbench/slots.d.mts",
+      "ui/workbench/windows.d.mts"
     ],
     "ui/backgroundTasks/entry.d.mts": [],
     "ui/backgroundTasks/execution.d.mts": [
@@ -309,6 +310,7 @@
     ],
     "ui/workbench/slots.d.mts": [
       "react"
-    ]
+    ],
+    "ui/workbench/windows.d.mts": []
   }
 }

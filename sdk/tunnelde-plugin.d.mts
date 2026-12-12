@@ -107,3 +107,7 @@ export type * from "./rpc/storage/pluginData/json.mjs";
 export type * from "./rpc/storage/pluginData/snapshot.mjs";
 export type * from "./rpc/storage/pluginData/observation.mjs";
 export type * from "./rpc/storage/pluginData/client.mjs";
+export type * from "./rpc/proxy/contract.mjs";
+export type * from "./rpc/proxy/methods.mjs";
+export type * from "./rpc/workbench/windows.mjs";
+export type * from "./rpc/settings/fonts.mjs";

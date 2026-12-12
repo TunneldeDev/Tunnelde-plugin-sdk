@@ -28,6 +28,22 @@ maps fail checks. Frozen historical declarations compile beside the new tree and
 verify export, input/result and transport compatibility. This reorganization does
 not rename wire methods or promote experimental APIs to stable.
 
+The catalogue, extension discovery and public UI declaration graph regenerate together
+with `npm run sdk:sync -- <host-checkout>`. Domain method maps also cover the host's
+experimental native-window, proxy, font-catalogue and process-action APIs.
+`npm run sdk:check -- <host-checkout>` verifies the full catalogue, declaration graph
+and composed method map. The required `npm run verify` job checks shipped catalogue
+coverage and compiles real consumers of these methods alongside frozen historical
+consumers. Native-window DTOs are mirrored to both RPC and UI domains from the same
+public host source. Their metadata stays independent of frozen workspace v1.
+
+Native-window operations return public ownership metadata and use host-controlled
+creation, close and panel-move flows. Proxy reads exclude stored password verifiers
+and salts. Only `proxy.tun.attach` returns one-time endpoint credentials under its
+separate permission. Font discovery returns family references and metadata.
+Process tree termination and executable lookup require `expectedStartTicks`.
+Use API discovery before calling these experimental methods on an installed host.
+
 The first stable core consists of `api.describe`, `sessions.list`, `storage.get`,
 `storage.set` and `storage.delete`. These methods have been available since 0.21.0;
 `since` records availability, not when their stability commitment was established.
