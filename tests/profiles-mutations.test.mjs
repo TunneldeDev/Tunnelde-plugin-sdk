@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {test} from "node:test";
 import {readFile} from "node:fs/promises";
 import {createProfilesClient} from "../sdk/profiles/client.mjs";
-import schema from "../sdk/preferences/schema.mjs";
+import schema from "../sdk/profiles/content/values.schema.mjs";
 
 const revision=`pc1:${"a".repeat(64)}`, next=`pc1:${"b".repeat(64)}`;
 const owner=()=>({signal:new AbortController().signal});
@@ -10,7 +10,7 @@ const minimal=rule=>rule.enum?rule.enum[0]:rule.anyOf?minimal(rule.anyOf[0]):({
   string:()=>"",boolean:()=>false,integer:()=>rule.minimum??0,number:()=>rule.minimum??0,
   null:()=>null,array:()=>[],object:()=>Object.fromEntries((rule.required??[]).map(key=>[key,minimal(rule.properties[key])])),
 })[rule.type]();
-const values=()=>Object.fromEntries(Object.entries(schema.groups).map(([id,rule])=>[id,minimal(rule)]));
+const values=()=>Object.fromEntries(Object.entries(schema.properties).map(([id,rule])=>[id,minimal(rule)]));
 const request=()=>({name:" Work ",revision,values:values()});
 const deferred=()=>{let resolve;return {promise:new Promise(done=>{resolve=done}),resolve:value=>resolve(value)}};
 const flush=async()=>{for(let i=0;i<20;i++)await Promise.resolve()};

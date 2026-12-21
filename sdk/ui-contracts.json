@@ -30,6 +30,7 @@
       "ui/history/provider.d.mts",
       "ui/hosts/routes.d.mts",
       "ui/hosts/sshConfig.d.mts",
+      "ui/localization.d.mts",
       "ui/logging/entry.d.mts",
       "ui/logging/page.d.mts",
       "ui/logging/query.d.mts",
@@ -45,6 +46,7 @@
       "ui/preferences/provider.d.mts",
       "ui/profiles/data/content/catalogue.d.mts",
       "ui/profiles/data/content/read.d.mts",
+      "ui/profiles/data/content/values.d.mts",
       "ui/profiles/data/metadata.d.mts",
       "ui/profiles/data/mutations/drafts.d.mts",
       "ui/profiles/data/mutations/writes.d.mts",
@@ -69,7 +71,8 @@
       "ui/storage/recovery/request.d.mts",
       "ui/storage/recovery/snapshot.d.mts",
       "ui/terminal/surface.d.mts",
-      "ui/workbench/slots.d.mts"
+      "ui/workbench/slots.d.mts",
+      "ui/workbench/windows.d.mts"
     ],
     "ui/backgroundTasks/entry.d.mts": [],
     "ui/backgroundTasks/execution.d.mts": [
@@ -157,6 +160,7 @@
     ],
     "ui/hosts/routes.d.mts": [],
     "ui/hosts/sshConfig.d.mts": [],
+    "ui/localization.d.mts": [],
     "ui/logging/entry.d.mts": [],
     "ui/logging/page.d.mts": [
       "ui/logging/entry.d.mts",
@@ -247,6 +251,7 @@
       "ui/profiles/data/metadata.d.mts"
     ],
     "ui/profiles/data/content/read.d.mts": [],
+    "ui/profiles/data/content/values.d.mts": [],
     "ui/profiles/data/metadata.d.mts": [],
     "ui/profiles/data/mutations/drafts.d.mts": [],
     "ui/profiles/data/mutations/writes.d.mts": [],
@@ -305,6 +310,7 @@
     ],
     "ui/workbench/slots.d.mts": [
       "react"
-    ]
+    ],
+    "ui/workbench/windows.d.mts": []
   }
 }

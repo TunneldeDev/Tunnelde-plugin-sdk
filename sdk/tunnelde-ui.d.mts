@@ -38,8 +38,10 @@ export type * from "./ui/profiles/data/snapshot.mjs";
 export type * from "./ui/profiles/data/observation.mjs";
 export type * from "./ui/profiles/data/content/catalogue.mjs";
 export type * from "./ui/profiles/data/content/read.mjs";
+export type * from "./ui/profiles/data/content/values.mjs";
 export type * from "./ui/profiles/data/mutations/drafts.mjs";
 export type * from "./ui/profiles/data/mutations/writes.mjs";
+export type * from "./ui/localization.mjs";
 export type * from "./ui/configuration/schema.mjs";
 export type * from "./ui/configuration/document.mjs";
 export type * from "./ui/configuration/migration.mjs";
@@ -67,3 +69,5 @@ export type * from "./ui/logging/page.mjs";
 
 export type * from "./ui/mounts/configuration.mjs";
 export type * from "./ui/mounts/runtime.mjs";
+
+export type * from "./ui/workbench/windows.mjs";

@@ -37,7 +37,7 @@ test("the trusted UI example handles the selected host context", async () => {
   assert.deepEqual(commands.get("inspect-host")({ host: { name: "Selected", address: "example.org", port: 2222 } }), { text: "Selected: example.org:2222" });
 });
 
-test("manifest point discovery synchronizes host menu DTOs and rejects stale contracts", async () => {
+for (const hostPath of ["hostMenu.ts", "hosts/hostMenu.ts"]) test(`manifest point discovery synchronizes host menu DTOs and rejects stale contracts (${hostPath})`, async () => {
   const root = await mkdtemp(join(tmpdir(), "tunnelde-host-menu-"));
   const app = join(root, "app"), sdk = join(root, "sdk"), native = join(app, "src-tauri/src/plugins");
   try {
@@ -49,10 +49,19 @@ test("manifest point discovery synchronizes host menu DTOs and rejects stale con
     const point = { id: "hostList.menu", stability: "experimental", ownership: "manifest", permissions: ["hosts.read"], registration: { manifest: "commands[].hostMenu" }, limits: { perPlugin: 16, total: 128 } };
     await writeFile(join(native, "extensions.json"), JSON.stringify({ version: 1, stability: "experimental", points: [point] }));
     const contract = '// BEGIN GENERATED HOST MENU V1 TYPES\nexport interface HostMenuCommandInput { host: { id: string } }\n// END GENERATED HOST MENU V1 TYPES';
-    await writeFile(join(app, "src/lib/plugins/hostMenu.ts"), contract);
+    await mkdir(join(app, "src/lib/plugins", hostPath, ".."), { recursive: true });
+    await writeFile(join(app, "src/lib/plugins", hostPath), contract);
     await syncSdk(app, { sdkDirectory: sdk }); await syncSdk(app, { sdkDirectory: sdk, check: true });
     const types = await readFile(join(sdk, "tunnelde-plugin.d.mts"), "utf8");
     assert.ok(types.includes(contract));
+    if (hostPath.includes("/")) {
+      await writeFile(join(app, "src/lib/plugins/hostMenu.ts"), contract);
+      const grouped = join(app, "src/lib/plugins", hostPath);
+      await writeFile(grouped, "invalid grouped contract");
+      await assert.rejects(syncSdk(app, { sdkDirectory: sdk }), /DTO start/);
+      assert.equal(await readFile(join(sdk, "tunnelde-plugin.d.mts"), "utf8"), types);
+      await writeFile(grouped, contract);
+    }
     await writeFile(join(sdk, "tunnelde-plugin.d.mts"), types.replace("id: string", "id: number"));
     await assert.rejects(syncSdk(app, { sdkDirectory: sdk, check: true }), /Host menu DTOs differ/);
     point.permissions = [];

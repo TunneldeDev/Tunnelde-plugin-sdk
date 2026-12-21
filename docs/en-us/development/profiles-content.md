@@ -16,7 +16,7 @@ content revision.
 `{version:1,id,revision,offset,totalBytes,text,nextOffset}`. Offsets/limits count
 UTF-8 bytes; `limit` is 4–65536 and the starting offset must be a character
 boundary. Follow `nextOffset` until null, then parse the concatenated text as JSON.
-The result has the 11 public `PreferenceValues` groups and their schemas. It omits
+The result has the 11 public `ProfileValues` groups and their schemas. It omits
 private provider selections, runtime metadata, separate secret stores and native
 storage keys. Proxy usernames and configured update URLs are public preferences;
 `settings.read` therefore permits reading those saved values.
@@ -56,7 +56,7 @@ if (item) {
 
 Use a transport that honors cancellation/deadlines. Current trusted-UI `api.call`
 supports them when its third options argument is forwarded; custom or historical
-transports need equivalent semantics. Distribute the referenced generated preferences schema module,
+transports need equivalent semantics. Distribute `profiles/content/values.schema.mjs`,
 profiles modules, runtime observation modules and declarations with the facade.
 No Node globals or user Node runtime are required. Results are detached and deeply
 frozen. Reads require an owner AbortSignal and a single total deadline (default
@@ -69,3 +69,12 @@ actual Rust-produced large Unicode/escaped content against the schema and SDK,
 in addition to frozen metadata and stable-core consumers. These methods remain
 experimental. [Staged writes and confirmed activation](profiles-mutations.md) require
 separate write permission; existing native controls and `profiles.observe` retain their contracts.
+
+Profile v1 uses the independent `profiles/content/values.schema.json` and public
+`ProfileValues` type. Its language enum remains `system`, `zh-CN`, `en-US`.
+Experimental preferences can support additional application locales. Profile v1
+reads and saves explicitly reject those locales without converting saved values.
+Required `npm run verify` covers this boundary through the profile read/save
+regression in `tests/profiles-content.test.mjs`, generated-schema synchronization
+in `tests/profiles-contracts.test.mjs` and public type compilation in
+`tests/profiles-mutations-types.test.mjs`.

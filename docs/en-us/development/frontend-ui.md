@@ -24,7 +24,7 @@ import type { FrontendTerminal } from "./sdk/ui/terminal/surface.mjs";
 These imports are erased by TypeScript; runtime SDK access still comes from the
 activation context. Copy the entire SDK declaration tree when developing a plugin.
 `sdk:sync` follows the host's public dependency graph, and `sdk:check` verifies all
-files and `ui-contracts.json`. Private types, runtime imports, cycles, unreachable
+files and `ui-contracts.json`. Host `.gen.ts` declaration names map to the existing SDK `.d.mts` paths, including rewritten type imports. Colliding generated and historical host names fail validation. Private types, runtime imports, cycles, unreachable
 contracts and abandoned generated files fail validation. Historical declarations
 remain a compatibility fixture. Organization does not change UI SDK 0.1.0's
 experimental status or the existing RPC protocol.

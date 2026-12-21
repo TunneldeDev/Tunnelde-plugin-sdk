@@ -127,6 +127,19 @@ test("UI declarations synchronize from host discovery, reject drift and never ex
     assert.equal(await readFile(join(sdk, "tunnelde-ui.d.mts"), "utf8"), contract);
     await writeFile(join(sdk, "tunnelde-ui.d.mts"), contract.replace("UiSdk", "Outdated"));
     await assert.rejects(syncSdk(app, { sdkDirectory: sdk, check: true }), /tunnelde-ui.d.mts differs/);
+    const windows = 'export interface NativeWorkspaceSnapshot { readonly revision: string }\n';
+    const windowsSource = join(app, "src/lib/extensions/contracts/workbench/windows.ts");
+    await mkdir(join(windowsSource, ".."), { recursive: true });
+    await writeFile(windowsSource, windows);
+    await writeFile(path, contract + 'export type * from "./contracts/workbench/windows.js";\n');
+    await syncSdk(app, { sdkDirectory: sdk });
+    await syncSdk(app, { sdkDirectory: sdk, check: true });
+    const rpcWindows = join(sdk, "rpc/workbench/windows.d.mts");
+    assert.equal(await readFile(rpcWindows, "utf8"), windows);
+    assert.equal(await readFile(join(sdk, "ui/workbench/windows.d.mts"), "utf8"), windows);
+    await writeFile(rpcWindows, "outdated");
+    await assert.rejects(syncSdk(app, { sdkDirectory: sdk, check: true }), /rpc\/workbench\/windows.d.mts differs/);
+    assert.equal(await readFile(rpcWindows, "utf8"), "outdated");
     await writeFile(path, contract + 'import type {Internal} from "@/store/private";\n');
     await assert.rejects(syncSdk(app, { sdkDirectory: sdk }), /private types/);
   } finally { await rm(root, { recursive: true, force: true }); }

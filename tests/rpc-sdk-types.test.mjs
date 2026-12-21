@@ -100,8 +100,34 @@ test("all legacy RPC SDK imports and domain types retain their historical contra
     "mounts.runtime.startAuto", "mounts.runtime.startMany", "mounts.runtime.stop",
     "mounts.runtime.stopAll", "mounts.runtime.stopMany",
   ];
-  assert.deepEqual(newNames.filter(name => sharedMountAndBus.includes(name)), sharedMountAndBus);
-  assert.deepEqual(newNames.filter(name => !sharedMountAndBus.includes(name)),
+  const cumulativeMethods = [
+    "fonts.catalogue",
+    "monitor.executable",
+    "monitor.killTree",
+    "monitor.launch",
+    "proxy.connections.close",
+    "proxy.connections.list",
+    "proxy.groups.list",
+    "proxy.groups.remove",
+    "proxy.groups.save",
+    "proxy.routes.list",
+    "proxy.routes.remove",
+    "proxy.routes.save",
+    "proxy.routes.saveForHost",
+    "proxy.runtime.list",
+    "proxy.runtime.start",
+    "proxy.runtime.stop",
+    "proxy.tun.attach",
+    "workspace.panels.moveToWindow",
+    "workspace.panels.ownership",
+    "workspace.windows.close",
+    "workspace.windows.create",
+    "workspace.windows.list",
+    "workspace.windows.observe"
+];
+  const sharedHostMethods = [...sharedMountAndBus, ...cumulativeMethods].sort();
+  assert.deepEqual(newNames.filter(name => sharedHostMethods.includes(name)), sharedHostMethods);
+  assert.deepEqual(newNames.filter(name => !sharedHostMethods.includes(name)),
     ["configuration.backups", "configuration.deleteBackup", "configuration.migrate", "configuration.restore", "configuration.schema", "configuration.snapshot", "configuration.update", "editor.applyEdits", "editor.observe", "editor.readRange", "fileBrowser.action", "fileBrowser.observe", "fileBrowser.read", "filePreview.action", "filePreview.observe", "filePreview.open", "filePreview.providers", "files.content.close", "files.content.observe", "files.content.open", "files.content.prepare", "files.content.read", "logs.read", "preferences.observe", "preferences.schema", "preferences.snapshot", "preferences.update", "profiles.activate", "profiles.catalogue", "profiles.delete", "profiles.drafts.append", "profiles.drafts.discard", "profiles.drafts.prepare", "profiles.observe", "profiles.read", "profiles.rename", "profiles.save", "resources.identify", "resources.release", "resources.snapshot", "runners.review", "runners.startInitialized", "storage.locations.cancel", "storage.locations.observe", "storage.locations.schedule", "storage.observe", "storage.recovery.observe", "storage.recovery.request", "workspace.panels.close", "workspace.panels.list", "workspace.panels.observe", "workspace.panels.setPresentation", "workspace.resizeSplits"]);
   // Freeze normalized text so fixture changes cannot silently make compatibility pass.
   const hash = createHash("sha256").update(readFileSync(historical, "utf8").replaceAll("\r\n", "\n")).digest("hex");
@@ -131,6 +157,15 @@ test("editor buffer facade compiles with generated RPC/UI data and owned cancell
 
 test("experimental panel metadata consumers compile without widening frozen workspace v1", () => {
   const program = ts.createProgram([resolve("tests/fixtures/panels/consumer.mts")], {
+    target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.NodeNext,
+    moduleResolution: ts.ModuleResolutionKind.NodeNext, strict: true,
+    noEmit: true, skipLibCheck: false, types: ["node"],
+  });
+  assert.deepEqual(ts.getPreEmitDiagnostics(program).map(diagnostic => ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n")), []);
+});
+
+test("cumulative host APIs compile with exact results and frozen privacy boundaries", () => {
+  const program = ts.createProgram([resolve("tests/fixtures/cumulative-api/consumer.mts")], {
     target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.NodeNext,
     moduleResolution: ts.ModuleResolutionKind.NodeNext, strict: true,
     noEmit: true, skipLibCheck: false, types: ["node"],

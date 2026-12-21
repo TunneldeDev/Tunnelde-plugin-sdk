@@ -22,6 +22,18 @@ import type { EditorDocument } from "./sdk/rpc/editor/contract.mjs";
 不可达文件及未组合的方法映射均会导致检查失败。冻结的历史声明与新目录一起编译，验证
 导出、输入输出及传输类型兼容性。本次分类不改变协议方法名，也不提升实验接口稳定等级。
 
+通过 `npm run sdk:sync -- <宿主检出路径>` 一起重新生成接口目录、扩展发现和公共
+UI 声明图。领域方法映射也覆盖宿主的实验原生窗口、代理、字体目录和进程操作接口。
+`npm run sdk:check -- <宿主检出路径>` 检查完整目录、声明图及组合后的方法映射。
+必需的 `npm run verify` 验证分发目录的方法覆盖，并将这些方法的实际消费者与冻结的
+历史消费者一起编译。原生窗口 DTO 从同一个宿主公共源镜像到 RPC 与 UI 领域，
+其元数据独立于冻结的工作区 v1。
+
+原生窗口操作返回公开归属元数据，使用宿主管理的创建、关闭及面板移动流程。
+代理读取排除已存密码校验器和盐，仅 `proxy.tun.attach` 在独立权限下返回一次性
+端点凭据。字体发现返回字体族引用和元数据。进程树终止及可执行文件查询需要
+`expectedStartTicks`。对已安装宿主调用这些实验接口前，应先检查接口发现。
+
 首批稳定核心为 `api.describe`、`sessions.list`、`storage.get`、`storage.set` 和
 `storage.delete`。这些方法自 0.21.0 提供；`since` 表示首次可用版本，不表示稳定承诺建立
 的版本。稳定方法通过可选的版本 1 `contract` 提供 draft-07 的 `inputSchema`、
@@ -89,6 +101,12 @@ import type { EditorDocument } from "./sdk/rpc/editor/contract.mjs";
 
 `npm run sdk:sync -- ../Tunnelde` 从宿主独立投影模块复制工作区类型声明。检查模式检测
 声明缺失或漂移，不写 SDK 文件。返回相同快照的工作区修改方法仍为实验接口。
+
+分组宿主使用 `src/lib/plugins/workspace/workspace.ts` 和
+`src/lib/plugins/hosts/hostMenu.ts`。已发布宿主的原有 `workspace.ts` 与
+`hostMenu.ts` 路径继续受支持。同步优先读取存在的分组源文件，仅在文件不存在时
+读取原路径。非法分组契约会校验失败。必需的 `npm run verify` 通过
+`tests/sdk-sync.test.mjs` 与 `tests/host-menu.test.mjs` 验证两种布局和只读漂移失败。
 
 ## 编辑器缓冲区契约
 

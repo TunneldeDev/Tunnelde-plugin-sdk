@@ -12,4 +12,31 @@ export async function syncConfigurationContracts(application,sdk,check) {
     if (check) assert.equal((await readFile(path,"utf8")).replaceAll("\r\n","\n"),expected,`Configuration contract differs: ${name}`);
     else {await mkdir(join(sdk,"rpc/configuration/data"),{recursive:true});await writeFile(path,expected);}
   }
+  // Localization is an additive manifest surface absent on older application versions.
+  let localization;
+  try {
+    localization = await readFile(
+      join(application, "src/lib/extensions/contracts/localization.ts"),
+      "utf8",
+    );
+  } catch (error) {
+    if (error.code === "ENOENT") return;
+    throw error;
+  }
+  const path = join(sdk, "configuration/localization.d.mts");
+  const expected = localization.replaceAll("\r\n", "\n");
+  assert.ok(
+    !/@\/|\bnamespace\b|\bimport\b|\bfrom\s*["']/.test(expected),
+    "Localization contract must be self-contained",
+  );
+  if (check)
+    assert.equal(
+      (await readFile(path, "utf8")).replaceAll("\r\n", "\n"),
+      expected,
+      "Localization contract differs",
+    );
+  else {
+    await mkdir(join(sdk, "configuration"), { recursive: true });
+    await writeFile(path, expected);
+  }
 }

@@ -21,7 +21,7 @@ import type { FrontendTerminal } from "./sdk/ui/terminal/surface.mjs";
 
 这些导入在 TypeScript 编译后被移除，运行时 SDK 仍来自激活上下文。
 开发插件时应复制完整 SDK 声明目录。`sdk:sync` 跟随宿主公开依赖图，
-`sdk:check` 校验全部文件及 `ui-contracts.json`。私有类型、运行时代码导入、
+`sdk:check` 校验全部文件及 `ui-contracts.json`。宿主的 `.gen.ts` 声明映射到既有 SDK `.d.mts` 路径，并同步重写类型导入；生成名称与历史名称冲突时校验失败。私有类型、运行时代码导入、
 循环依赖、未导出契约和遗留生成文件都会导致校验失败；历史声明保留为兼容样例。
 分类不改变 UI SDK 0.1.0 的实验性状态或既有 RPC 协议。
 

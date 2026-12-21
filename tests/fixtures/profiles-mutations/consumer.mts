@@ -1,8 +1,8 @@
-import type { Host, PreferenceValues, ProfileChanged, ProfileActivated, ProfileDraft, ProfileDelete } from "../../../sdk/tunnelde-plugin.mjs";
-import type { ProfileChanged as UiChanged, ProfileActivated as UiActivated, ProfileDraft as UiDraft } from "../../../sdk/tunnelde-ui.mjs";
+import type { Host, ProfileValues, ProfileChanged, ProfileActivated, ProfileDraft, ProfileDelete } from "../../../sdk/tunnelde-plugin.mjs";
+import type { ProfileChanged as UiChanged, ProfileActivated as UiActivated, ProfileDraft as UiDraft, ProfileValues as UiValues } from "../../../sdk/tunnelde-ui.mjs";
 import { createProfilesClient } from "../../../sdk/profiles/client.mjs";
 
-declare const host: Host, values: PreferenceValues, signal: AbortSignal;
+declare const host: Host, values: ProfileValues, signal: AbortSignal;
 const client = createProfilesClient(host);
 const catalogue = await client.catalogue({ signal });
 const saved: ProfileChanged = await client.save({ name: "Work", revision: catalogue.revision, values }, { signal });
@@ -24,3 +24,16 @@ values.uiProviders;
 const invalidDelete: ProfileDelete = { id: saved.id };
 void invalidDelete;
 void [uiSaved, uiActivated, uiDraft];
+
+const readValues: ProfileValues = await client.read({ id: saved.id, revision: saved.revision }, { signal });
+const uiValues: UiValues = readValues;
+const originalLanguage: "system" | "zh-CN" | "en-US" = readValues.general.language;
+// @ts-expect-error profile v1 retains the original language vocabulary
+const expandedLanguage: ProfileValues["general"]["language"] = "de-DE";
+// @ts-expect-error the UI export retains the same frozen profile vocabulary
+const expandedUiLanguage: UiValues["general"]["language"] = "ja-JP";
+// @ts-expect-error profile saves reject additional experimental preference languages
+await client.save({ name: "Work", revision: saved.revision, values: { ...values, general: { ...values.general, language: "de-DE" } } }, { signal });
+const packagedValues: import("@tunnelde/plugin-sdk/tunnelde-plugin.mjs").ProfileValues = readValues;
+const packagedUiValues: import("@tunnelde/plugin-sdk/tunnelde-ui.mjs").ProfileValues = uiValues;
+void [originalLanguage, expandedLanguage, expandedUiLanguage, packagedValues, packagedUiValues];

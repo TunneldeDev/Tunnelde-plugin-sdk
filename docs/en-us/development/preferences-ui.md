@@ -33,3 +33,5 @@ Public DTOs live in `contracts/preferences/data/`; the presentation contract is
 host-field mapping. Marketplace UI and RPC DTOs are generated from the same
 public source. Custom plugin preference schemas and migration are not provided
 by this presentation contract.
+
+Preference schema synchronization expands `tunnelde:application-language` from the selected host's `src/i18n/locales.json` into a string enum containing `system` followed by sorted registry IDs. Both `sdk/preferences/schema.json` and `schema.mjs` use the resolved schema. Enum-only hosts work without a locale registry. `tests/preferences-contracts.test.mjs` covers both formats, registry changes and read-only drift checks in the required `npm run verify` CI job.

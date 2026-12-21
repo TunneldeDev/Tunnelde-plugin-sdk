@@ -7,12 +7,19 @@ export async function syncProfilesContracts(applicationDirectory, sdkDirectory, 
   const root = join(applicationDirectory, "src/lib/extensions/contracts/profiles/data");
   const files = (await readdir(root, { recursive: true })).filter(name => name.endsWith(".ts"));
   assert.ok(files.length > 0);
+  assert.equal(
+    new Set(files.map(name => name.replace(/(?:\.gen)?\.ts$/, ".d.mts"))).size,
+    files.length,
+    "Profile contract SDK paths collide",
+  );
   for (const name of files) {
     const source = (await readFile(join(root, name), "utf8")).replaceAll("\r\n", "\n");
     assert.ok(!/\bSettings\b|@\/|\bnamespace\b/.test(source), `Private profile dependency: ${name}`);
-    for (const match of source.matchAll(/from "([^"]+)"/g)) assert.match(match[1], /^(?:\.\/|\.\.\/)[a-z]+\.js$/);
-    const expected = source.replace(/from "([^"]+)\.js"/g, 'from "$1.mjs"');
-    const path = join(sdkDirectory, "rpc/settings/profiles", name.replace(/\.ts$/, ".d.mts"));
+    for (const match of source.matchAll(/from "([^"]+)"/g)) assert.match(match[1], /^(?:\.\/|\.\.\/)[a-z]+(?:\.gen)?\.js$/);
+    const expected = source.replace(/from "([^"]+)\.js"/g, (_, specifier) =>
+      `from "${specifier.replace(/\.gen$/, "")}.mjs"`,
+    );
+    const path = join(sdkDirectory, "rpc/settings/profiles", name.replace(/(?:\.gen)?\.ts$/, ".d.mts"));
     if (check) assert.equal((await readFile(path, "utf8")).replaceAll("\r\n", "\n"), expected, `Profile contract differs: ${name}`);
     else { await mkdir(dirname(path), { recursive: true }); await writeFile(path, expected); }
   }
@@ -45,5 +52,19 @@ export async function syncProfilesContracts(applicationDirectory, sdkDirectory, 
       `export const MAX_APPEND_BYTES = ${schema.definitions.append.properties.text["x-maxBytes"]};\n`;
     if (check) assert.equal((await readFile(path,"utf8")).replaceAll("\r\n","\n"), limits, "Profile mutation limits differ");
     else await writeFile(path,limits);
+  }
+  let values;
+  try {
+    values = JSON.parse(await readFile(join(applicationDirectory, "src-tauri/src/settings_profiles/content/values.schema.json"), "utf8"));
+  } catch (error) {
+    if (error.code === "ENOENT") return;
+    throw error;
+  }
+  const valuesText = JSON.stringify(values, null, 2) + "\n";
+  const valuesRuntime = "// Generated from the frozen public profile v1 schema; run sdk:sync to update.\nexport default " + valuesText.trimEnd() + ";\n";
+  for (const [name, expected] of [["values.schema.json", valuesText], ["values.schema.mjs", valuesRuntime]]) {
+    const path = join(sdkDirectory, "profiles/content", name);
+    if (check) assert.equal((await readFile(path, "utf8")).replaceAll("\r\n", "\n"), expected, `Profile values schema differs: ${name}`);
+    else { await mkdir(dirname(path), { recursive: true }); await writeFile(path, expected); }
   }
 }

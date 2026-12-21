@@ -33,6 +33,41 @@ test("UI dependency mirroring preserves domain paths and supports the legacy sin
   });
 });
 
+test("UI dependency mirroring exports root-level public types and rejects runtime declarations", async () => {
+  await fixture(async (root, write) => {
+    await write("uiSdkContract.ts", 'export type * from "./contracts/localization.js";\n');
+    const declaration = 'export interface PluginLocalization { version: 1 }\n';
+    await write("contracts/localization.ts", declaration);
+    const { artifacts } = await loadUiContracts(root);
+    const files = new Map(artifacts);
+    assert.equal(files.get("tunnelde-ui.d.mts"), 'export type * from "./ui/localization.mjs";\n');
+    assert.equal(files.get("ui/localization.d.mts"), declaration);
+    const graph = JSON.parse(files.get("ui-contracts.json"));
+    assert.deepEqual(graph.dependencies["tunnelde-ui.d.mts"], ["ui/localization.d.mts"]);
+    assert.deepEqual(graph.dependencies["ui/localization.d.mts"], []);
+    await write("contracts/localization.ts", declaration + 'export function validate(): boolean { return true; }\n');
+    await assert.rejects(loadUiContracts(root), /types only/);
+  });
+});
+
+test("UI generated host declarations preserve published SDK paths and reject collisions", async () => {
+  await fixture(async (root, write) => {
+    await write("uiSdkContract.ts", 'export type * from "./contracts/preferences/data/index.gen.js";\n');
+    await write("contracts/preferences/data/index.gen.ts", 'export type * from "./groups/general.gen.js";\n');
+    const declaration = 'export interface PreferenceGeneral { enabled: boolean }\n';
+    await write("contracts/preferences/data/groups/general.gen.ts", declaration);
+    const files = new Map((await loadUiContracts(root)).artifacts);
+    assert.equal(files.get("tunnelde-ui.d.mts"), 'export type * from "./ui/preferences/data/index.mjs";\n');
+    assert.equal(files.get("ui/preferences/data/index.d.mts"), 'export type * from "./groups/general.mjs";\n');
+    assert.equal(files.get("ui/preferences/data/groups/general.d.mts"), declaration);
+    assert.ok([...files.keys()].every(name => !name.includes(".gen.")));
+    const graph = JSON.parse(files.get("ui-contracts.json"));
+    assert.deepEqual(graph.dependencies["ui/preferences/data/index.d.mts"], ["ui/preferences/data/groups/general.d.mts"]);
+    await write("contracts/preferences/data/groups/general.ts", declaration);
+    await assert.rejects(loadUiContracts(root), /SDK paths collide/);
+  });
+});
+
 test("public graph rejects private, unknown, runtime and indirect import forms", () => {
   for (const source of [
     'import { Private } from "./private.js";',

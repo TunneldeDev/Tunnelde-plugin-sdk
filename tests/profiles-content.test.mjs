@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { getEventListeners } from "node:events";
 import { PassThrough } from "node:stream";
 import { test } from "node:test";
-import schema from "../sdk/preferences/schema.json" with { type: "json" };
+import schema from "../sdk/profiles/content/values.schema.json" with { type: "json" };
+import preferenceSchema from "../sdk/preferences/schema.mjs";
 import { createProfilesClient } from "../sdk/profiles/client.mjs";
 import { createPlugin } from "../sdk/tunnelde-plugin.mjs";
 import { chunk, MAX_CONTENT_BYTES } from "../sdk/profiles/content/validation.mjs";
@@ -23,7 +27,7 @@ function minimal(rule) {
     object: () => Object.fromEntries((rule.required ?? []).map(key => [key, minimal(rule.properties[key])])),
   })[rule.type]();
 }
-const values = Object.fromEntries(Object.entries(schema.groups).map(([key, rule]) => [key, minimal(rule)]));
+const values = Object.fromEntries(Object.entries(schema.properties).map(([key, rule]) => [key, minimal(rule)]));
 function response(text, request, step = 65_536) {
   const bytes = new TextEncoder().encode(text);
   let end = Math.min(request.offset + step, bytes.length);
@@ -62,6 +66,44 @@ test("read assembles exact UTF-8 segments, validates public groups and deep-free
     { ...raw, network: { ...raw.network, profiles: [{ password: "secret" }] } }, { ...raw, terminal: null }])
     assert.throws(() => profileValues(JSON.stringify(bad)), /^Error: Invalid public profile values$/);
   assert.throws(() => profileValues('{"userCss":"\\ud800"}'));
+});
+
+test("profile v1 reads and saves retain the original language enum after preferences expand", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "tunnelde-profile-v1-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await cp(new URL("../sdk/", import.meta.url), root, { recursive: true });
+  const preferences = structuredClone(preferenceSchema);
+  preferences.groups.general.properties.language.enum.push("de-DE", "ja-JP", "zh-TW");
+  await writeFile(join(root, "preferences/schema.mjs"), "export default " + JSON.stringify(preferences) + ";\n");
+  const { createProfilesClient: createIsolatedClient } = await import(pathToFileURL(join(root, "profiles/client.mjs")).href);
+  const text = JSON.stringify(values), written = [], calls = [], nextRevision = "pc1:" + "b".repeat(64);
+  let totalBytes;
+  const client = createIsolatedClient({ call: async (method, request) => {
+    calls.push(method);
+    switch (method) {
+      case "profiles.read": return response(text, request, 100);
+      case "profiles.drafts.prepare":
+        written.length = 0;
+        totalBytes = request.totalBytes;
+        return { version: 1, draftId: "draft", offset: 0, totalBytes };
+      case "profiles.drafts.append":
+        written.push(request.text);
+        return { version: 1, draftId: "draft", offset: Buffer.byteLength(written.join("")), totalBytes };
+      case "profiles.save": return { version: 1, id, revision: nextRevision };
+      default: assert.fail("Unexpected profile call " + method);
+    }
+  } });
+  assert.deepEqual(await client.read({ id, revision }, owner()), values);
+  assert.deepEqual(await client.save({ id, name: "Work", revision, values }, owner()), { version: 1, id, revision: nextRevision });
+  assert.deepEqual(JSON.parse(written.join("")), values);
+  const before = calls.length;
+  for (const language of ["de-DE", "ja-JP", "zh-TW"]) {
+    const input = { ...values, general: { ...values.general, language } };
+    await assert.rejects(client.save({ id, name: "Work", revision, values: input }, owner()), /Invalid complete public profile values/);
+    const reader = createIsolatedClient({ call: async (_method, request) => response(JSON.stringify(input), request) });
+    await assert.rejects(reader.read({ id, revision }, owner()), /Invalid public profile values/);
+  }
+  assert.equal(calls.length, before);
 });
 
 test("invalid request, owner, deadline and null fields fail before any transport", async () => {
@@ -157,7 +199,7 @@ test("schema modules need no JSON import attributes and foreign-realm owners wor
   assert.equal(getEventListeners(controller.signal, "abort").length, 0);
 });
 
-test("actual large Rust profile producer satisfies catalogue, segmented SDK assembly and preference schema", { skip: !process.env.TUNNELDE_PROFILE_CONTENT_OUTPUT }, async () => {
+test("actual large Rust profile producer satisfies catalogue, segmented SDK assembly and frozen profile schema", { skip: !process.env.TUNNELDE_PROFILE_CONTENT_OUTPUT }, async () => {
   const fixture = JSON.parse(await readFile(process.env.TUNNELDE_PROFILE_CONTENT_OUTPUT, "utf8"));
   const calls = [], client = createProfilesClient({ call: async (method, request) => {
     calls.push(method);
